@@ -51,19 +51,46 @@ elif page == "Stock Screener 股票掃描":
         st.dataframe(scan_df, use_container_width=True, hide_index=True)
 
 elif page == "Stock Detail 個股詳細":
-    st.title("個股詳細分析")
+    st.title("個股詳細與 J Law 8 階段分析")
     tkr = st.text_input("輸入美股代號", value="NVDA").strip().upper()
     df, meta = fetch_daily_data(tkr)
     render_data_banner(meta)
-    if df is not None and len(df) >= 20:
+    if df is not None and len(df) >= 60 and spy_df is not None:
         d = add_moving_averages(df)
         levels = find_key_levels(df)
         rs = calculate_relative_strength(df, spy_df)
-        c1, c2, c3 = st.columns(3)
+        engine = run_jlaw_engine(tkr, df, spy_df, market_regime)
+        edges = build_multiple_edges(df)
+
+        c1, c2, c3, c4 = st.columns(4)
         c1.metric("收盤價", levels["current"])
-        c2.metric("20D 壓力", levels["resistance_20d"])
+        c2.metric("J Law 評分", f"{engine['score']}/100")
         c3.metric("RS(20日)", rs["rs_20d"])
+        c4.metric("R/R", engine["plan"]["rr_ratio"])
+
+        st.warning(f"交易決策：{engine['action']}")
+
+        # 一鍵開啟 Moomoo 即時看盤（無 TradingView）
+        st.link_button(f"開啟 Moomoo 即時報價頁（{tkr}）", f"https://www.moomoo.com/quote/{tkr}")
+
         st.plotly_chart(plot_candlestick_with_mas(d, tkr, levels), use_container_width=True)
+
+        st.subheader("進場與風控參考（日線基準）")
+        p = engine["plan"]
+        st.write(f"- 突破進場價：${p['breakout_entry']}｜回踩區：{p['pullback_zone']}｜停損參考：${p['stop_loss']}")
+        st.write(f"- 第一目標：${p['target_1']}｜第二目標：${p['target_2']}｜{p['volume_rule']}")
+
+        st.subheader("VCP 與基本面快照")
+        vcp = engine["stages"]["6_vcp"]
+        fund = engine["stages"]["5_fundamentals"]
+        st.write(f"- VCP 階段：{vcp['stage']}（分數 {vcp['score']}）")
+        for r in vcp["reasons"]:
+            st.write(f"  - {r}")
+        st.write(f"- 基本面狀態：{fund['status_note']}（營收成長：{fund['revenue_growth_pct']}%, EPS成長：{fund['earnings_growth_pct']}%, 毛利率：{fund['gross_margin_pct']}%）")
+
+        st.subheader("Multiple Edges 支撐與壓力帶")
+        st.write("支撐帶：", edges["supports"])
+        st.write("壓力帶：", edges["resistances"])
 
 else:
     st.title("系統狀態")
