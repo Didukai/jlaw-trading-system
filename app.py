@@ -69,7 +69,7 @@ elif page == "Stock Screener 股票掃描":
 elif page == "Sub-$20 低價高波動掃描":
     st.title("20 美元以下高波動個股掃描器（$2 ~ $20）")
     render_data_banner(spy_meta)
-    st.caption("篩選條件：收盤價 $2~$20、20日均量 ≥ 50萬股、ATR波動率 ≥ 4%、站穩 20MA 且接近 Pivot 或放量。篩出後請點「Stock Detail」開 Moomoo 確認 5 分鐘 K 與 VWAP。")
+    st.caption("篩選條件：收盤價 $2~$20、20日均量 ≥ 50萬股、ATR波動率 ≥ 4%、站穩 20MA 且接近 Pivot 或放量。篩出後請點「Stock Detail」開富途牛牛確認 5 分鐘 K 與 VWAP。")
 
     extra_tkrs = st.text_input("額外加入掃描代號（逗號分隔，例如：APLD, WOLF, HIMS）", value="")
     scan_list = st.session_state.sub20_watchlist.copy()
@@ -116,12 +116,12 @@ elif page == "Stock Detail 個股詳細":
     st.title("個股詳細與 J Law 8 階段分析")
     c_in1, c_in2 = st.columns([2, 1])
     with c_in1:
-        tkr = st.text_input("輸入美股代號（支援所有美股與 $20 以下個股）", value="NVDA").strip().upper()
+        tkr = st.text_input("輸入股票代號（支援美股、港股與 $20 以下個股）", value="NVDA").strip().upper()
     with c_in2:
-        market_suffix = st.selectbox("Moomoo 市場別", ["US", "MY", "SG"], index=0, key="moomoo_mkt")
+        market_suffix = st.selectbox("富途市場別", ["US", "HK", "CN"], index=0, key="futu_mkt")
 
-    moomoo_url = f"https://www.moomoo.com/stock/{tkr}-{market_suffix}"
-    st.link_button(f"開啟 Moomoo 即時看盤（{tkr} / {market_suffix}）", moomoo_url)
+    futu_url = f"https://www.futunn.com/stock/{tkr}-{market_suffix}"
+    st.link_button(f"開啟富途即時看盤（{tkr} / {market_suffix}）", futu_url)
 
     df, meta = fetch_daily_data(tkr)
     render_data_banner(meta)
@@ -164,5 +164,4 @@ else:
     st.write("- 目前階段：Phase 2 + Sub-$20 高波動掃描器")
     st.write("- 主觀察池數量：", len(st.session_state.watchlist))
     st.write("- 低價股掃描池數量：", len(st.session_state.sub20_watchlist))
-    st.write("- 即時行情：未串接（盤中 5 分鐘 K 請用 Moomoo 人工確認）")
-
+    st.write("- 即時行情：未串接（盤中 5 分鐘 K 請用富途牛牛人工確認）")
