@@ -8,17 +8,21 @@ from multiple_edges import build_multiple_edges
 from screener import scan_watchlist
 from sector_analysis import build_sector_ranking
 from short_scanner import scan_shorts
+from sub20_scanner import DEFAULT_SUB20_WATCHLIST, scan_sub20_stocks
 from ui_components import plot_candlestick_with_mas, render_data_banner
 from vcp_analysis import analyze_vcp
 
 st.set_page_config(page_title="J Law Trading System", page_icon="📈", layout="wide", initial_sidebar_state="collapsed")
 if "watchlist" not in st.session_state:
     st.session_state.watchlist = DEFAULT_WATCHLIST.copy()
+if "sub20_watchlist" not in st.session_state:
+    st.session_state.sub20_watchlist = DEFAULT_SUB20_WATCHLIST.copy()
 
 page = st.sidebar.radio("功能頁面", [
     "Dashboard 市場總覽",
     "Sector Ranking 板塊排行",
     "Stock Screener 股票掃描",
+    "Sub-$20 低價高波動掃描",
     "VCP Scanner 收縮掃描",
     "Short Scanner 空方掃描",
     "Stock Detail 個股詳細",
@@ -62,6 +66,23 @@ elif page == "Stock Screener 股票掃描":
     if spy_df is not None:
         st.dataframe(scan_watchlist(st.session_state.watchlist, spy_df), use_container_width=True, hide_index=True)
 
+elif page == "Sub-$20 低價高波動掃描":
+    st.title("20 美元以下高波動個股掃描器（$2 ~ $20）")
+    render_data_banner(spy_meta)
+    st.caption("篩選條件：收盤價 $2~$20、20日均量 ≥ 50萬股、ATR波動率 ≥ 4%、站穩 20MA 且接近 Pivot 或放量。篩出後請點「Stock Detail」開 Moomoo 確認 5 分鐘 K 與 VWAP。")
+
+    extra_tkrs = st.text_input("額外加入掃描代號（逗號分隔，例如：APLD, WOLF, HIMS）", value="")
+    scan_list = st.session_state.sub20_watchlist.copy()
+    if extra_tkrs.strip():
+        scan_list.extend([x.strip().upper() for x in extra_tkrs.split(",") if x.strip()])
+
+    if spy_df is not None:
+        sub20_df = scan_sub20_stocks(scan_list, spy_df, market_regime)
+        if not sub20_df.empty:
+            st.dataframe(sub20_df, use_container_width=True, hide_index=True)
+        else:
+            st.info("目前掃描池中沒有符合 $2 ~ $20 價格區間且資料完整的標的。")
+
 elif page == "VCP Scanner 收縮掃描":
     st.title("VCP 波動收縮掃描")
     render_data_banner(spy_meta)
@@ -95,7 +116,7 @@ elif page == "Stock Detail 個股詳細":
     st.title("個股詳細與 J Law 8 階段分析")
     c_in1, c_in2 = st.columns([2, 1])
     with c_in1:
-        tkr = st.text_input("輸入美股代號", value="NVDA").strip().upper()
+        tkr = st.text_input("輸入美股代號（支援所有美股與 $20 以下個股）", value="NVDA").strip().upper()
     with c_in2:
         market_suffix = st.selectbox("Moomoo 市場別", ["US", "MY", "SG"], index=0, key="moomoo_mkt")
 
@@ -140,6 +161,8 @@ elif page == "Stock Detail 個股詳細":
 else:
     st.title("系統狀態")
     render_data_banner(spy_meta)
-    st.write("- 目前階段：Phase 2（J Law 核心引擎、VCP、Multiple Edges、Short Scanner）")
-    st.write("- 觀察池數量：", len(st.session_state.watchlist))
+    st.write("- 目前階段：Phase 2 + Sub-$20 高波動掃描器")
+    st.write("- 主觀察池數量：", len(st.session_state.watchlist))
+    st.write("- 低價股掃描池數量：", len(st.session_state.sub20_watchlist))
     st.write("- 即時行情：未串接（盤中 5 分鐘 K 請用 Moomoo 人工確認）")
+
